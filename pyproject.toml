@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "agent-kemi"
+version = "0.1.0"
+description = "A local-first AI agent powered by Ollama"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi>=0.110,<1",
+    "uvicorn>=0.27,<1",
+]
+
+[project.optional-dependencies]
+dev = ["httpx>=0.27,<1", "pytest>=8,<9"]
+
+[tool.setuptools.packages.find]
+include = ["agent_kemi*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
