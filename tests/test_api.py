@@ -26,8 +26,11 @@ def test_local_api_exposes_mistral_models_documents_and_chat(tmp_path):
     page = client.get("/")
     assert client.get("/api/v1/health").json()["status"] == "ok"
     assert page.status_code == 200
+    assert page.headers["cache-control"] == "no-store"
     assert "kemi" in page.text.lower()
-    assert client.get("/assets/app.js").status_code == 200
+    app_js = client.get("/assets/app.js")
+    assert app_js.status_code == 200
+    assert app_js.headers["cache-control"] == "no-store"
     assert client.get("/api/v1/providers").json()["providers"] == [
         {"id": "mistral", "label": "Mistral AI", "available": True}
     ]

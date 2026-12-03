@@ -47,6 +47,13 @@ def create_app(
     app.state.store = store
     app.state.mistral = mistral_client
 
+    @app.middleware("http")
+    async def prevent_stale_frontend(request, call_next):
+        response = await call_next(request)
+        if request.url.path == "/" or request.url.path.startswith("/assets/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     @app.get("/")
     def index():
         return FileResponse(web_dir / "index.html")

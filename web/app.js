@@ -22,7 +22,21 @@ async function api(path, options = {}) {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
   });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.detail || `La requête a échoué (${response.status}).`);
+  if (!response.ok) {
+    const detail = body.detail;
+    const message = typeof detail === "string"
+      ? detail
+      : Array.isArray(detail)
+        ? detail.map((issue) => {
+          const location = Array.isArray(issue.loc) ? issue.loc.filter((part) => part !== "body").join(".") : "";
+          const description = issue.msg || JSON.stringify(issue);
+          return location ? `${location} : ${description}` : description;
+        }).join("; ")
+        : detail && typeof detail === "object"
+          ? detail.message || JSON.stringify(detail)
+          : `La requête a échoué (${response.status}).`;
+    throw new Error(message);
+  }
   return body;
 }
 
