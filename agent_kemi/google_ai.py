@@ -45,15 +45,46 @@ class GoogleAIClient:
         models = response.get("models")
         if not isinstance(models, list):
             raise GoogleAIError("Google AI returned an invalid model list.")
-        return sorted(
-            model["name"].removeprefix("models/")
-            for model in models
-            if isinstance(model, dict)
-            and isinstance(model.get("name"), str)
-            and model["name"].startswith("models/gemini-")
-            and isinstance(model.get("supportedGenerationMethods"), list)
-            and "generateContent" in model["supportedGenerationMethods"]
-        )
+        chat_models = []
+        for model in models:
+            if not isinstance(model, dict) or not isinstance(model.get("name"), str):
+                continue
+            name = model["name"].removeprefix("models/")
+            methods = model.get("supportedGenerationMethods")
+            if not isinstance(methods, list) or "generateContent" not in methods:
+                continue
+            lowered = name.lower()
+            if not name.startswith("gemini-"):
+                continue
+            if any(
+                marker in lowered
+                for marker in (
+                    "computer-use",
+                    "image",
+                    "tts",
+                    "transcribe",
+                    "robotics",
+                    "omni",
+                    "embedding",
+                    "customtools",
+                )
+            ):
+                continue
+            if "preview" in lowered and not lowered.startswith("gemini-flash") and not lowered.startswith("gemini-pro"):
+                continue
+            chat_models.append(name)
+
+        preferred = [
+            "gemini-2.5-flash",
+            "gemini-2.5-pro",
+            "gemini-2.5-flash-lite",
+            "gemini-flash-latest",
+            "gemini-pro-latest",
+            "gemini-flash-lite-latest",
+        ]
+        ordered = [name for name in preferred if name in chat_models]
+        ordered.extend(sorted(name for name in chat_models if name not in ordered))
+        return ordered
 
     @staticmethod
     def _tool_declarations(tools: list[dict]) -> list[dict]:

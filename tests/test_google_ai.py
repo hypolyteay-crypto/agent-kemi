@@ -30,6 +30,18 @@ def test_google_ai_lists_gemini_generation_models(monkeypatch):
                         "name": "models/gemini-2.5-flash",
                         "supportedGenerationMethods": ["generateContent"],
                     },
+            {
+                "name": "models/gemini-2.5-computer-use-preview-10-2025",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-2.5-flash-image",
+                "supportedGenerationMethods": ["generateContent"],
+            },
+            {
+                "name": "models/gemini-2.5-flash-preview-tts",
+                "supportedGenerationMethods": ["generateContent"],
+            },
                     {
                         "name": "models/gemini-embedding-001",
                         "supportedGenerationMethods": ["embedContent"],
