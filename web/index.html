@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f2eb">
+    <title>AGENT KEMI — votre espace de réflexion</title>
+    <link rel="stylesheet" href="/assets/style.css?v=3">
+    <script defer src="/assets/app.js?v=3"></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="/" aria-label="AGENT KEMI, accueil">
+          <span class="brand-mark" aria-hidden="true">k</span>
+          <span class="brand-name">kemi<span class="brand-period">.</span></span>
+        </a>
+        <div class="local-status"><span class="status-dot"></span><span>Votre espace reste privé</span></div>
+
+        <section class="library" aria-labelledby="library-title">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">VOTRE ESPACE</p>
+              <h2 id="library-title">Bibliothèque</h2>
+            </div>
+            <button id="add-document" class="icon-button" type="button" aria-label="Ajouter des documents" title="Ajouter des documents">
+              <span aria-hidden="true">+</span>
+            </button>
+            <input id="document-picker" type="file" accept=".txt,.md,text/plain,text/markdown" multiple hidden>
+          </div>
+          <p class="library-hint">Les idées et les notes que vous choisissez de partager.</p>
+          <div id="document-list" class="document-list">
+            <p class="empty-library">Votre bibliothèque est encore vide.</p>
+          </div>
+        </section>
+
+        <div class="sidebar-foot">
+          <div class="memory-mark" aria-hidden="true">✳</div>
+          <div><strong>Mémoire locale</strong><span>Enregistrée sur cet appareil</span></div>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div class="workspace-label"><span class="workspace-glyph">✳</span> Un espace à vous</div>
+          <div class="topbar-controls">
+            <span id="provider-label" class="provider-label">Google AI (Gemini)</span>
+            <div class="model-picker">
+              <span class="model-light" id="model-light"></span>
+              <label for="model-select" class="sr-only">Modèle IA</label>
+              <select id="model-select" aria-label="Modèle IA" disabled>
+                <option>Connexion…</option>
+              </select>
+            </div>
+          </div>
+        </header>
+
+        <section class="conversation" aria-label="Conversation avec AGENT KEMI" aria-live="polite">
+          <div id="welcome" class="welcome">
+            <p class="eyebrow welcome-eyebrow">PENSER, COMPRENDRE, FAIRE</p>
+            <h1>Bonjour.<br><em>On commence où&nbsp;?</em></h1>
+            <p class="welcome-copy">Je peux parcourir vos documents, retrouver ce que vous m’avez confié et vous aider à donner forme à vos idées. Vos documents et mémoires restent sur cet appareil; vos messages ne sont envoyés à Google AI qu’après confirmation.</p>
+            <div class="suggestions">
+              <button class="suggestion" data-prompt="Qu’est-ce que tu peux faire pour moi ?" type="button"><span>↗</span> Découvrir Kemi</button>
+              <button class="suggestion" data-prompt="Cherche dans mes documents et résume les points importants." type="button"><span>⌕</span> Explorer mes documents</button>
+            </div>
+          </div>
+          <div id="messages" class="messages"></div>
+          <div id="conversation-status" class="conversation-status" role="status"></div>
+        </section>
+
+        <footer class="composer-wrap">
+          <form id="chat-form" class="composer">
+            <label for="message-input" class="sr-only">Votre message</label>
+            <textarea id="message-input" rows="1" maxlength="10000" placeholder="Écrivez ce qui vous passe par la tête…" required></textarea>
+            <div id="remote-consent" class="remote-consent">
+              <input id="remote-consent-check" type="checkbox">
+              <label id="remote-consent-label" for="remote-consent-check"></label>
+            </div>
+            <div class="composer-bottom">
+              <span class="composer-note"><span class="tiny-spark">✳</span> <span id="composer-note-text">Conversation envoyée à Google AI après confirmation</span></span>
+              <button class="send-button" id="send-button" type="submit" aria-label="Envoyer le message">
+                <span>Envoyer</span><span aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </form>
+          <p class="footer-note">Un agent personnel, qui réfléchit avec vous.</p>
+        </footer>
+      </main>
+    </div>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
