@@ -2,7 +2,6 @@ import json
 import re
 from typing import Protocol
 
-from agent_kemi.ollama import OllamaError
 from agent_kemi.tools import AgentTools, TOOL_DEFINITIONS
 
 
@@ -21,6 +20,10 @@ TOOL_REQUEST_MARKERS = (
 
 
 class AgentLoopLimitError(RuntimeError):
+    pass
+
+
+class AgentError(RuntimeError):
     pass
 
 
@@ -51,22 +54,22 @@ class AgentRunner:
         for _ in range(self.max_steps):
             response = self.provider.chat(model, messages, TOOL_DEFINITIONS)
             if not isinstance(response, dict):
-                raise OllamaError("Ollama returned an invalid response.")
+                raise AgentError("The provider returned an invalid response.")
             assistant = response.get("message")
             if not isinstance(assistant, dict):
-                raise OllamaError("Ollama returned a response without a message.")
+                raise AgentError("The provider returned a response without a message.")
             calls = assistant.get("tool_calls") or []
             if not isinstance(calls, list):
-                raise OllamaError("Ollama returned an invalid tool call list.")
+                raise AgentError("The provider returned an invalid tool call list.")
             if not calls:
                 if needs_tool and not used_tool:
-                    raise OllamaError(
+                    raise AgentError(
                         "This request needs an agent tool, but the selected model did not call one. "
-                        "Choose an Ollama model that supports tool calling."
+                        "Choose a Mistral model that supports tool calling."
                     )
                 content = assistant.get("content")
                 if not isinstance(content, str) or not content.strip():
-                    raise OllamaError("Ollama returned an empty assistant response.")
+                    raise AgentError("The provider returned an empty assistant response.")
                 return {
                     "reply": content.strip(),
                     "tool_events": events,
@@ -76,13 +79,13 @@ class AgentRunner:
             messages.append(assistant)
             for call in calls:
                 if not isinstance(call, dict):
-                    raise OllamaError("Ollama returned an invalid tool call.")
+                    raise AgentError("The provider returned an invalid tool call.")
                 function = call.get("function", {})
                 if not isinstance(function, dict):
-                    raise OllamaError("Ollama returned an invalid tool function.")
+                    raise AgentError("The provider returned an invalid tool function.")
                 name = function.get("name")
                 if not isinstance(name, str):
-                    raise OllamaError("Ollama returned a tool call without a function name.")
+                    raise AgentError("The provider returned a tool call without a function name.")
                 if name in {"search_documents", "search_memory", "save_memory", "create_note"}:
                     used_tool = True
                 try:

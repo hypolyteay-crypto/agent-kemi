@@ -6,10 +6,9 @@ from pathlib import Path
 @dataclass(frozen=True)
 class Settings:
     data_dir: Path
-    ollama_url: str = "http://127.0.0.1:11434"
     max_document_bytes: int = 500_000
     max_agent_steps: int = 5
-    openai_api_key: str | None = None
+    mistral_api_key: str | None = None
 
     @property
     def database_path(self) -> Path:
@@ -25,5 +24,5 @@ class Settings:
         base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
         return cls(
             data_dir=Path(os.environ.get("AGENT_KEMI_DATA_DIR", base / "AgentKemi")),
-            openai_api_key=os.environ.get("OPENAI_API_KEY"),
+            mistral_api_key=os.environ.get("MISTRAL_API_KEY"),
         )

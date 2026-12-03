@@ -2,10 +2,10 @@ const state = {
   messages: [],
   models: [],
   documents: [],
-  provider: "ollama",
-  allowOpenAIDataSharing: false,
+  allowExternalDataSharing: false,
   busy: false,
 };
+const providerName = "Mistral";
 const byId = (id) => document.getElementById(id);
 const chatForm = byId("chat-form");
 const input = byId("message-input");
@@ -44,37 +44,39 @@ function setBusy(busy) {
 function updateSendState() {
   sendButton.disabled = state.busy
     || !modelSelect.value
-    || (state.provider === "openai" && !state.allowOpenAIDataSharing);
+    || !state.allowExternalDataSharing;
 }
 
 async function loadProviders() {
   try {
     const result = await api("/api/v1/providers");
-    const openAI = result.providers.find((provider) => provider.id === "openai");
-    const option = byId("provider-select").querySelector('option[value="openai"]');
-    if (!openAI?.available) {
-      option.disabled = true;
-      option.textContent = "GPT (clé API requise)";
-    }
+    const mistral = result.providers.find((item) => item.id === "mistral");
+    byId("provider-label").textContent = mistral?.available
+      ? mistral.label
+      : "Mistral (clé API requise)";
   } catch (error) {
-    byId("provider-select").querySelector('option[value="openai"]').disabled = true;
+    byId("provider-label").textContent = "Mistral indisponible";
     showToast(error.message);
   }
+}
+
+function updateRemoteConsent() {
+  byId("remote-consent-label").textContent =
+    "Autoriser l’envoi de toute cette conversation, ainsi que des extraits de documents ou de mémoire utilisés, à Mistral AI. L’API peut entraîner des frais.";
+  byId("composer-note-text").textContent = "Conversation envoyée à Mistral après confirmation";
 }
 
 async function loadModels() {
   const light = byId("model-light");
   try {
-    const result = await api(`/api/v1/models?provider=${encodeURIComponent(state.provider)}`);
+    const result = await api("/api/v1/models");
     state.models = result.models;
     modelSelect.replaceChildren();
     if (!state.models.length) {
       modelSelect.add(new Option("Aucun modèle disponible", ""));
       modelSelect.disabled = true;
       light.classList.add("offline");
-      showToast(state.provider === "ollama"
-        ? "Ollama est joignable, mais aucun modèle n’est installé."
-        : "Aucun modèle GPT n’est disponible pour cette clé API.");
+      showToast(`Aucun modèle ${providerName} n’est disponible pour cette clé API.`);
       updateSendState();
       return;
     }
@@ -252,8 +254,8 @@ async function sendMessage(content) {
     showToast("Choisissez un modèle avant de commencer.");
     return;
   }
-  if (state.provider === "openai" && !state.allowOpenAIDataSharing) {
-    showToast("Confirmez d’abord le partage des données avec OpenAI.");
+  if (!state.allowExternalDataSharing) {
+    showToast("Confirmez d’abord le partage des données avec Mistral.");
     return;
   }
   state.messages.push({ role: "user", content });
@@ -264,10 +266,9 @@ async function sendMessage(content) {
     const result = await api("/api/v1/chat", {
       method: "POST",
       body: JSON.stringify({
-        provider: state.provider,
         model,
         messages: state.messages,
-        allow_openai_data_sharing: state.allowOpenAIDataSharing,
+        allow_external_data_sharing: state.allowExternalDataSharing,
       }),
     });
     state.messages.push({
@@ -306,19 +307,8 @@ document.querySelectorAll(".suggestion").forEach((button) => {
   button.addEventListener("click", () => sendMessage(button.dataset.prompt));
 });
 
-byId("provider-select").addEventListener("change", (event) => {
-  state.provider = event.target.value;
-  state.allowOpenAIDataSharing = false;
-  byId("remote-consent").hidden = state.provider !== "openai";
-  byId("remote-consent-check").checked = false;
-  statusLine.textContent = state.provider === "openai"
-    ? "GPT est un service en ligne. Lisez et confirmez le partage avant d’envoyer."
-    : "";
-  loadModels();
-});
-
 byId("remote-consent-check").addEventListener("change", (event) => {
-  state.allowOpenAIDataSharing = event.target.checked;
+  state.allowExternalDataSharing = event.target.checked;
   updateSendState();
 });
 
@@ -342,6 +332,7 @@ byId("document-picker").addEventListener("change", async (event) => {
   await loadDocuments();
 });
 
+updateRemoteConsent();
 loadProviders().then(loadModels);
 loadDocuments();
 loadPendingActions();

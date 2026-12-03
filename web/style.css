@@ -70,7 +70,7 @@ button { color: inherit; }
 .workspace-label { display: flex; align-items: center; gap: 9px; color: #68746a; font-size: 12px; font-weight: 500; }
 .workspace-glyph { color: #b8865e; font-size: 17px; }
 .topbar-controls { display: flex; align-items: center; gap: 9px; }
-.provider-select { max-width: 150px; padding: 8px 11px; border: 1px solid #e3dfd5; border-radius: 20px; outline: 0; background: #f8f6f1; color: #627067; font-size: 11px; }
+.provider-label { padding: 8px 11px; border: 1px solid #e3dfd5; border-radius: 20px; background: #f8f6f1; color: #627067; font-size: 11px; white-space: nowrap; }
 .model-picker { display: flex; align-items: center; gap: 9px; min-width: 150px; padding: 8px 12px; border: 1px solid #e3dfd5; border-radius: 20px; background: #f8f6f1; }
 .model-picker select { width: 100%; max-width: 190px; border: 0; outline: 0; background: transparent; color: #627067; font-size: 11px; }
 .model-light.offline { background: #c97f64; box-shadow: 0 0 0 3px #c97f6420; }

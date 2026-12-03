@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "agent-kemi"
 version = "0.1.0"
-description = "A local-first AI agent powered by Ollama"
+description = "A local-first AI agent powered by Mistral AI"
 requires-python = ">=3.10"
 dependencies = [
     "fastapi>=0.110,<1",
