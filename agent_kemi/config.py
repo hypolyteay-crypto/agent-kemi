@@ -8,7 +8,7 @@ class Settings:
     data_dir: Path
     max_document_bytes: int = 500_000
     max_agent_steps: int = 5
-    mistral_api_key: str | None = None
+    gemini_api_key: str | None = None
 
     @property
     def database_path(self) -> Path:
@@ -24,5 +24,5 @@ class Settings:
         base = Path(local_app_data) if local_app_data else Path.home() / "AppData" / "Local"
         return cls(
             data_dir=Path(os.environ.get("AGENT_KEMI_DATA_DIR", base / "AgentKemi")),
-            mistral_api_key=os.environ.get("MISTRAL_API_KEY"),
+            gemini_api_key=os.environ.get("GEMINI_API_KEY"),
         )

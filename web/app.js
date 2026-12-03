@@ -5,7 +5,7 @@ const state = {
   allowExternalDataSharing: false,
   busy: false,
 };
-const providerName = "Mistral";
+const providerName = "Google Gemini";
 const byId = (id) => document.getElementById(id);
 const chatForm = byId("chat-form");
 const input = byId("message-input");
@@ -64,20 +64,20 @@ function updateSendState() {
 async function loadProviders() {
   try {
     const result = await api("/api/v1/providers");
-    const mistral = result.providers.find((item) => item.id === "mistral");
-    byId("provider-label").textContent = mistral?.available
-      ? mistral.label
-      : "Mistral (clé API requise)";
+    const googleAI = result.providers.find((item) => item.id === "google_ai");
+    byId("provider-label").textContent = googleAI?.available
+      ? googleAI.label
+      : "Gemini (clé API requise)";
   } catch (error) {
-    byId("provider-label").textContent = "Mistral indisponible";
+    byId("provider-label").textContent = "Google AI indisponible";
     showToast(error.message);
   }
 }
 
 function updateRemoteConsent() {
   byId("remote-consent-label").textContent =
-    "Autoriser l’envoi de toute cette conversation, ainsi que des extraits de documents ou de mémoire utilisés, à Mistral AI. L’API peut entraîner des frais.";
-  byId("composer-note-text").textContent = "Conversation envoyée à Mistral après confirmation";
+    "Autoriser l’envoi de toute cette conversation, ainsi que des extraits de documents ou de mémoire utilisés, à Google AI. L’API peut entraîner des frais.";
+  byId("composer-note-text").textContent = "Conversation envoyée à Google AI après confirmation";
 }
 
 async function loadModels() {
@@ -269,7 +269,7 @@ async function sendMessage(content) {
     return;
   }
   if (!state.allowExternalDataSharing) {
-    showToast("Confirmez d’abord le partage des données avec Mistral.");
+    showToast("Confirmez d’abord le partage des données avec Google AI.");
     return;
   }
   setBusy(true);

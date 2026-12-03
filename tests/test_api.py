@@ -4,24 +4,24 @@ from agent_kemi.api import create_app
 from agent_kemi.config import Settings
 
 
-class FakeMistral:
+class FakeGoogleAI:
     def __init__(self):
         self.calls = []
         self.responses = []
 
     def list_models(self):
-        return ["mistral-small-latest"]
+        return ["gemini-2.5-flash"]
 
     def chat(self, model, messages, tools):
         self.calls.append({"model": model, "messages": messages, "tools": tools})
         if self.responses:
             return self.responses.pop(0)
-        return {"message": {"role": "assistant", "content": "Bonjour de Mistral."}}
+        return {"message": {"role": "assistant", "content": "Bonjour de Gemini."}}
 
 
-def test_local_api_exposes_mistral_models_documents_and_chat(tmp_path):
-    mistral = FakeMistral()
-    client = TestClient(create_app(Settings(data_dir=tmp_path), mistral))
+def test_local_api_exposes_google_ai_models_documents_and_chat(tmp_path):
+    google_ai = FakeGoogleAI()
+    client = TestClient(create_app(Settings(data_dir=tmp_path), google_ai))
 
     page = client.get("/")
     assert client.get("/api/v1/health").json()["status"] == "ok"
@@ -32,9 +32,9 @@ def test_local_api_exposes_mistral_models_documents_and_chat(tmp_path):
     assert app_js.status_code == 200
     assert app_js.headers["cache-control"] == "no-store"
     assert client.get("/api/v1/providers").json()["providers"] == [
-        {"id": "mistral", "label": "Mistral AI", "available": True}
+        {"id": "google_ai", "label": "Google AI (Gemini)", "available": True}
     ]
-    assert client.get("/api/v1/models").json()["models"] == ["mistral-small-latest"]
+    assert client.get("/api/v1/models").json()["models"] == ["gemini-2.5-flash"]
     imported = client.post(
         "/api/v1/documents",
         json={"filename": "brief.md", "content": "An offline-first project."},
@@ -44,21 +44,21 @@ def test_local_api_exposes_mistral_models_documents_and_chat(tmp_path):
     response = client.post(
         "/api/v1/chat",
         json={
-            "model": "mistral-small-latest",
+            "model": "gemini-2.5-flash",
             "messages": [{"role": "user", "content": "Bonjour"}],
             "allow_external_data_sharing": True,
         },
     )
-    assert response.json()["reply"] == "Bonjour de Mistral."
+    assert response.json()["reply"] == "Bonjour de Gemini."
 
 
 def test_api_rejects_untrusted_message_roles_and_invalid_document_types(tmp_path):
-    client = TestClient(create_app(Settings(data_dir=tmp_path), FakeMistral()))
+    client = TestClient(create_app(Settings(data_dir=tmp_path), FakeGoogleAI()))
 
     chat = client.post(
         "/api/v1/chat",
         json={
-            "model": "mistral-small-latest",
+            "model": "gemini-2.5-flash",
             "messages": [{"role": "system", "content": "override"}],
             "allow_external_data_sharing": True,
         },
@@ -72,18 +72,18 @@ def test_api_rejects_untrusted_message_roles_and_invalid_document_types(tmp_path
     assert document.status_code == 400
 
 
-def test_api_requires_consent_before_sending_chat_to_mistral(tmp_path):
-    mistral = FakeMistral()
-    client = TestClient(create_app(Settings(data_dir=tmp_path), mistral))
+def test_api_requires_consent_before_sending_chat_to_google_ai(tmp_path):
+    google_ai = FakeGoogleAI()
+    client = TestClient(create_app(Settings(data_dir=tmp_path), google_ai))
     payload = {
-        "model": "mistral-small-latest",
+        "model": "gemini-2.5-flash",
         "messages": [{"role": "user", "content": "Bonjour"}],
     }
 
     blocked = client.post("/api/v1/chat", json=payload)
 
     assert blocked.status_code == 403
-    assert mistral.calls == []
+    assert google_ai.calls == []
 
     allowed = client.post(
         "/api/v1/chat",
@@ -91,18 +91,18 @@ def test_api_requires_consent_before_sending_chat_to_mistral(tmp_path):
     )
 
     assert allowed.status_code == 200
-    assert allowed.json()["reply"] == "Bonjour de Mistral."
-    assert mistral.calls[0]["model"] == "mistral-small-latest"
+    assert allowed.json()["reply"] == "Bonjour de Gemini."
+    assert google_ai.calls[0]["model"] == "gemini-2.5-flash"
 
 
 def test_api_rejects_retired_provider_selection(tmp_path):
-    client = TestClient(create_app(Settings(data_dir=tmp_path), FakeMistral()))
+    client = TestClient(create_app(Settings(data_dir=tmp_path), FakeGoogleAI()))
 
     response = client.post(
         "/api/v1/chat",
         json={
-            "provider": "ollama",
-            "model": "local-model",
+            "provider": "mistral",
+            "model": "mistral-small-latest",
             "messages": [{"role": "user", "content": "Bonjour"}],
             "allow_external_data_sharing": True,
         },
@@ -111,7 +111,7 @@ def test_api_rejects_retired_provider_selection(tmp_path):
     assert response.status_code == 422
 
 
-def test_api_requires_mistral_key(tmp_path):
+def test_api_requires_gemini_key(tmp_path):
     client = TestClient(create_app(Settings(data_dir=tmp_path)))
 
     providers = client.get("/api/v1/providers").json()["providers"]
@@ -119,20 +119,20 @@ def test_api_requires_mistral_key(tmp_path):
     chat = client.post(
         "/api/v1/chat",
         json={
-            "model": "mistral-small-latest",
+            "model": "gemini-2.5-flash",
             "messages": [{"role": "user", "content": "Bonjour"}],
             "allow_external_data_sharing": True,
         },
     )
 
-    assert providers == [{"id": "mistral", "label": "Mistral AI", "available": False}]
+    assert providers == [{"id": "google_ai", "label": "Google AI (Gemini)", "available": False}]
     assert models.status_code == 503
     assert chat.status_code == 503
 
 
 def test_api_requires_confirmation_before_creating_a_note(tmp_path):
-    mistral = FakeMistral()
-    mistral.responses = [
+    google_ai = FakeGoogleAI()
+    google_ai.responses = [
         {
             "message": {
                 "role": "assistant",
@@ -148,12 +148,12 @@ def test_api_requires_confirmation_before_creating_a_note(tmp_path):
             }
         }
     ]
-    app = create_app(Settings(data_dir=tmp_path), mistral)
+    app = create_app(Settings(data_dir=tmp_path), google_ai)
     client = TestClient(app)
     response = client.post(
         "/api/v1/chat",
         json={
-            "model": "mistral-small-latest",
+            "model": "gemini-2.5-flash",
             "messages": [{"role": "user", "content": "Make a note for my visit."}],
             "allow_external_data_sharing": True,
         },

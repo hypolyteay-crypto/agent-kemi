@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from agent_kemi.agent import AgentError, AgentLoopLimitError, AgentRunner
 from agent_kemi.config import Settings
-from agent_kemi.mistral import MistralClient, MistralError
+from agent_kemi.google_ai import GoogleAIClient, GoogleAIError
 from agent_kemi.store import Store
 from agent_kemi.tools import AgentTools
 
@@ -32,12 +32,12 @@ class ImportDocumentRequest(BaseModel):
 
 def create_app(
     settings: Settings | None = None,
-    mistral: MistralClient | None = None,
+    google_ai: GoogleAIClient | None = None,
 ) -> FastAPI:
     settings = settings or Settings.from_environment()
     store = Store(settings)
-    mistral_client = mistral or (
-        MistralClient(settings.mistral_api_key) if settings.mistral_api_key else None
+    google_ai_client = google_ai or (
+        GoogleAIClient(settings.gemini_api_key) if settings.gemini_api_key else None
     )
     tools = AgentTools(store)
     app = FastAPI(title="AGENT KEMI", docs_url=None, redoc_url=None)
@@ -45,7 +45,7 @@ def create_app(
     app.mount("/assets", StaticFiles(directory=web_dir), name="assets")
     app.state.settings = settings
     app.state.store = store
-    app.state.mistral = mistral_client
+    app.state.google_ai = google_ai_client
 
     @app.middleware("http")
     async def prevent_stale_frontend(request, call_next):
@@ -64,21 +64,21 @@ def create_app(
 
     @app.get("/api/v1/models")
     def models():
-        if not mistral_client:
+        if not google_ai_client:
             raise HTTPException(
                 status_code=503,
-                detail="Mistral is not configured. Set MISTRAL_API_KEY to enable it.",
+                detail="Google AI is not configured. Set GEMINI_API_KEY to enable Gemini.",
             )
         try:
-            return {"models": mistral_client.list_models()}
-        except MistralError as error:
+            return {"models": google_ai_client.list_models()}
+        except GoogleAIError as error:
             raise HTTPException(status_code=502, detail=str(error)) from error
 
     @app.get("/api/v1/providers")
     def providers():
         return {
             "providers": [
-                {"id": "mistral", "label": "Mistral AI", "available": bool(mistral_client)},
+                {"id": "google_ai", "label": "Google AI (Gemini)", "available": bool(google_ai_client)},
             ]
         }
 
@@ -106,21 +106,21 @@ def create_app(
         if not request.allow_external_data_sharing:
             raise HTTPException(
                 status_code=403,
-                detail="Confirm that you allow this conversation and any retrieved local content to be sent to Mistral.",
+                detail="Confirm that you allow this conversation and any retrieved local content to be sent to Google AI.",
             )
-        if not mistral_client:
+        if not google_ai_client:
             raise HTTPException(
                 status_code=503,
-                detail="Mistral is not configured. Set MISTRAL_API_KEY to enable it.",
+                detail="Google AI is not configured. Set GEMINI_API_KEY to enable Gemini.",
             )
-        runner = AgentRunner(mistral_client, tools, max_steps=settings.max_agent_steps)
+        runner = AgentRunner(google_ai_client, tools, max_steps=settings.max_agent_steps)
         try:
             return runner.run(request.model, messages)
         except AgentLoopLimitError as error:
             raise HTTPException(status_code=502, detail=str(error)) from error
         except AgentError as error:
             raise HTTPException(status_code=502, detail=str(error)) from error
-        except MistralError as error:
+        except GoogleAIError as error:
             raise HTTPException(status_code=502, detail=str(error)) from error
 
     @app.post("/api/v1/actions/{action_id}/approve")

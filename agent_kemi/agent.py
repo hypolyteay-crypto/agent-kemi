@@ -65,7 +65,7 @@ class AgentRunner:
                 if needs_tool and not used_tool:
                     raise AgentError(
                         "This request needs an agent tool, but the selected model did not call one. "
-                        "Choose a Mistral model that supports tool calling."
+                        "Choose a Gemini model that supports function calling."
                     )
                 content = assistant.get("content")
                 if not isinstance(content, str) or not content.strip():
