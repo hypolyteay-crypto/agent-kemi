@@ -29,6 +29,7 @@ def test_mistral_client_lists_chat_models_and_uses_native_tool_calls(monkeypatch
                     "data": [
                         {"id": "mistral-large-latest"},
                         {"id": "ministral-3b-latest"},
+                        {"id": "voxtral-small-transcribe-3-0"},
                         {"id": "mistral-embed"},
                         {"id": "text-embedding-model"},
                     ]

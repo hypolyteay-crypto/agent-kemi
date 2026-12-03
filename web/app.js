@@ -272,19 +272,19 @@ async function sendMessage(content) {
     showToast("Confirmez d’abord le partage des données avec Mistral.");
     return;
   }
-  state.messages.push({ role: "user", content });
-  renderMessages();
   setBusy(true);
   statusLine.textContent = "Kemi réfléchit…";
   try {
+    const conversation = [...state.messages, { role: "user", content }];
     const result = await api("/api/v1/chat", {
       method: "POST",
       body: JSON.stringify({
         model,
-        messages: state.messages,
+        messages: conversation,
         allow_external_data_sharing: state.allowExternalDataSharing,
       }),
     });
+    state.messages.push(conversation.at(-1));
     state.messages.push({
       role: "assistant",
       content: result.reply,
@@ -294,6 +294,7 @@ async function sendMessage(content) {
     renderMessages();
     statusLine.textContent = "";
   } catch (error) {
+    input.value = content;
     statusLine.textContent = error.message;
     showToast(error.message);
   } finally {

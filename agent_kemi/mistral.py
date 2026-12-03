@@ -49,7 +49,6 @@ class MistralClient:
             "codestral-",
             "pixtral-",
             "devstral-",
-            "voxtral-",
         )
         return sorted(
             model["id"]
