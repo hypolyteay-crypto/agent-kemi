@@ -40,23 +40,14 @@ class MistralClient:
         models = response.get("data")
         if not isinstance(models, list):
             raise MistralError("Mistral returned an invalid model list.")
-        prefixes = (
-            "mistral-",
-            "open-mistral-",
-            "open-mixtral-",
-            "ministral-",
-            "magistral-",
-            "codestral-",
-            "pixtral-",
-            "devstral-",
-        )
         return sorted(
             model["id"]
             for model in models
             if isinstance(model, dict)
             and isinstance(model.get("id"), str)
-            and model["id"].startswith(prefixes)
-            and "embed" not in model["id"].lower()
+            and isinstance(model.get("capabilities"), dict)
+            and model["capabilities"].get("completion_chat") is True
+            and model["capabilities"].get("function_calling") is True
         )
 
     def chat(self, model: str, messages: list[dict], tools: list[dict]) -> dict:

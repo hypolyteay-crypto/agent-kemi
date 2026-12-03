@@ -27,11 +27,23 @@ def test_mistral_client_lists_chat_models_and_uses_native_tool_calls(monkeypatch
             return FakeResponse(
                 {
                     "data": [
-                        {"id": "mistral-large-latest"},
-                        {"id": "ministral-3b-latest"},
-                        {"id": "voxtral-small-transcribe-3-0"},
-                        {"id": "mistral-embed"},
-                        {"id": "text-embedding-model"},
+                        {
+                            "id": "mistral-large-latest",
+                            "capabilities": {"completion_chat": True, "function_calling": True},
+                        },
+                        {
+                            "id": "ministral-3b-latest",
+                            "capabilities": {"completion_chat": True, "function_calling": False},
+                        },
+                        {
+                            "id": "voxtral-small-transcribe-3-0",
+                            "capabilities": {"audio_transcription": True},
+                        },
+                        {
+                            "id": "mistral-embed",
+                            "capabilities": {"embedding": True},
+                        },
+                        {"id": "legacy-model-id"},
                     ]
                 }
             )
@@ -52,7 +64,7 @@ def test_mistral_client_lists_chat_models_and_uses_native_tool_calls(monkeypatch
     monkeypatch.setattr("agent_kemi.mistral.urlopen", fake_urlopen)
     client = MistralClient("test-secret")
 
-    assert client.list_models() == ["ministral-3b-latest", "mistral-large-latest"]
+    assert client.list_models() == ["mistral-large-latest"]
     result = client.chat(
         "mistral-large-latest",
         [{"role": "user", "content": "Hello"}],
